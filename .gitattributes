@@ -1,0 +1,2 @@
+# Windows checkouts must keep LF: the shell scripts run on Linux, and the config file is hashed.
+* text=auto eol=lf

@@ -1,0 +1,28 @@
+name: Test PowerShell scripts
+
+on:
+  push:
+    branches: [main]
+    paths: &paths ['scripts/**', 'config/**', 'infra/test/**', 'package-lock.json', '.github/workflows/test-powershell.yml']
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2025 # Has both Windows PowerShell 5.1 and PowerShell 7
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run infra/test/powershell.test.ts
+        env:
+          REQUIRE_POWERSHELL: 1

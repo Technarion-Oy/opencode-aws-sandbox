@@ -8,7 +8,7 @@ Disposable development containers on AWS Fargate, with [OpenCode](https://openco
 
 ## Daily use
 
-You need the AWS CLI, `jq`, AWS credentials, and VS Code with the *Remote - Tunnels* extension.
+You need the AWS CLI, `jq` (not on Windows), AWS credentials, and VS Code with the *Remote - Tunnels* extension. On Windows, see [Windows](#windows) for the PowerShell commands.
 
 ```bash
 ./scripts/start-sandbox.sh --workflow wails3 --name dev-wails3
@@ -44,7 +44,31 @@ When you are done:
 
 Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hours of running, and every sandbox is stopped at 22:00 UTC, **including ones in use**. The AWS account gets an email at 80% and 100% of a $50 monthly budget. That is a warning, not a limit, and AWS cost data can lag by several hours. Run any script with `--help` for its options.
 
+## Windows
+
+The scripts you run yourself also exist for PowerShell, both the built-in Windows PowerShell 5.1 and PowerShell 7. They need [AWS CLI version 2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), but not `jq`, WSL or Git Bash. Deploying or bootstrapping also needs Node.js.
+
+Windows blocks scripts by default. Allow local ones once, for your own user:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+If you downloaded the repository as a ZIP instead of cloning it, also run `Get-ChildItem -Recurse -Filter *.ps1 | Unblock-File` in its folder.
+
+| macOS | Windows |
+| :--- | :--- |
+| `./scripts/start-sandbox.sh --workflow wails3 --name dev-wails3` | `.\scripts\start-sandbox.ps1 -Workflow wails3 -Name dev-wails3` |
+| `./scripts/stop-sandbox.sh` | `.\scripts\stop-sandbox.ps1` |
+| `./scripts/create-gha-iam-user.sh` | `.\scripts\create-gha-iam-user.ps1` |
+| The `read` and `put-secret-value` commands for the sandbox token | `.\scripts\set-github-token.ps1` |
+| The same for the image token | `.\scripts\set-github-token.ps1 -ImageUserName <github-username>` |
+
+Options are written the PowerShell way: `--idle-timeout 60` becomes `-IdleTimeout 60`. For all of them, run `Get-Help .\scripts\start-sandbox.ps1 -Detailed`. Everything inside the sandbox is the same.
+
 ## First-time setup
+
+On Windows, use the commands from [Windows](#windows) in steps 3 and 6. In step 2, run `npm ci` and `npx cdk bootstrap ...` as two commands, because Windows PowerShell 5.1 has no `&&`.
 
 1. Review `config/sandbox.config.ts`: region, models, workflows and nightly shutdown.
 2. Bootstrap CDK, once per account and region: `npm ci && npx cdk bootstrap aws://<account-id>/eu-north-1`
@@ -58,7 +82,7 @@ Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hour
 
 4. On the **Variables** tab of the same page, add the repository variable `ALERT_EMAIL`, for the long-running and budget alerts. Without it neither is sent. It is not in the config so that the address stays out of git.
 5. Run the **Deploy infrastructure** workflow, then confirm the subscription email from AWS.
-6. Create two GitHub tokens and store them in AWS. Run the commands in zsh; they ask for the token without showing it.
+6. Create two GitHub tokens and store them in AWS. Run the commands in zsh (on Windows, use `set-github-token.ps1`); they ask for the token without showing it.
 
    **Sandbox token**, available to everything that runs in a sandbox. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with an expiry date. As the **resource owner**, pick whoever owns the repositories: the organization, or your own account for personal ones. One token covers one owner; see [Changing things](#changing-things) for switching. Select only the repositories sandboxes should work on, with read and write access to **Contents** and **Pull requests**. Add **Workflows** only if sandboxes should edit GitHub Actions files.
 
@@ -94,7 +118,7 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
 **Change the sandbox's GitHub token.** A fine-grained token covers one owner: your own account or one organization. To work on another owner's repositories, or a different selection, replace the stored token before starting a sandbox:
 
 1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). As the resource owner, pick the account or organization in the repository's URL (`github.com/<owner>/<repo>`). Select only the repositories you need, read and write access to **Contents** and **Pull requests**, and a short expiry.
-2. Store it (in zsh):
+2. Store it (in zsh; on Windows, run `.\scripts\set-github-token.ps1`):
 
    ```zsh
    read -rs "TOKEN?Sandbox token: " && echo
@@ -118,13 +142,15 @@ npm ci
 npm run check    # typecheck, tests, cdk synth; needs no AWS credentials
 ```
 
+The tests need macOS or Linux, except `npx vitest run infra/test/powershell.test.ts`. That one is skipped where PowerShell is not installed, and GitHub Actions runs it on Windows. When you change a `.sh` script in `scripts/`, change its `.ps1` version too.
+
 | Path | Contents |
 | :--- | :--- |
 | `config/` | The one configuration file |
 | `infra/` | CDK stacks, Lambdas and tests |
 | `images/` | Base and workflow images |
 | `context/` | Instructions for the coding agents, baked into the base image |
-| `scripts/` | Start, stop and setup scripts |
+| `scripts/` | Start, stop and setup scripts, for macOS (`.sh`) and Windows (`.ps1`) |
 
 ## Troubleshooting
 
