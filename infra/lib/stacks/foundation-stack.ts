@@ -5,7 +5,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import type { Construct } from 'constructs';
 import type { SandboxConfig } from '../../../config/sandbox.config';
-import { secretName } from '../naming';
+import { ghcrSecretName, sandboxTokenSecretName } from '../naming';
 
 export interface FoundationStackProps extends StackProps {
   config: SandboxConfig;
@@ -14,7 +14,8 @@ export interface FoundationStackProps extends StackProps {
 export class FoundationStack extends Stack {
   readonly vpc: ec2.Vpc;
   readonly securityGroup: ec2.SecurityGroup;
-  readonly githubSecret: secretsmanager.Secret;
+  readonly ghcrSecret: secretsmanager.Secret;
+  readonly sandboxTokenSecret: secretsmanager.Secret;
   readonly stagingBucket: s3.Bucket;
   readonly sandboxLogGroup: logs.LogGroup;
   readonly imageBakerLogGroup: logs.LogGroup;
@@ -37,15 +38,23 @@ export class FoundationStack extends Stack {
       allowAllOutbound: true,
     });
 
-    // Only the placeholder ever passes through CDK. CloudFormation leaves the value alone after
-    // `put-secret-value`, unless this placeholder itself is edited.
-    this.githubSecret = new secretsmanager.Secret(this, 'GitHubCredentials', {
-      secretName: secretName(config),
-      description: 'GitHub username + PAT for gh, git and ghcr.io. Populate manually after deployment.',
+    // Two secrets, so that sandboxes hold a token for chosen repositories only: ghcr.io needs a
+    // classic PAT, which cannot be limited like that.
+    //
+    // Only the placeholders ever pass through CDK. CloudFormation leaves the value alone after
+    // `put-secret-value`, unless these placeholders are edited.
+    this.ghcrSecret = new secretsmanager.Secret(this, 'GitHubCredentials', {
+      secretName: ghcrSecretName(config),
+      description: 'ghcr.io images: GitHub username + classic PAT with write:packages only. Populate manually.',
       secretObjectValue: {
         username: SecretValue.unsafePlainText('PLACEHOLDER_GITHUB_USERNAME'),
         password: SecretValue.unsafePlainText('PLACEHOLDER_REPLACE_ME'),
       },
+    });
+    this.sandboxTokenSecret = new secretsmanager.Secret(this, 'SandboxGitHubToken', {
+      secretName: sandboxTokenSecretName(config),
+      description: 'GH_TOKEN in sandboxes: fine-grained PAT for selected repositories. Populate manually.',
+      secretStringValue: SecretValue.unsafePlainText('PLACEHOLDER_REPLACE_ME'),
     });
 
     this.stagingBucket = new s3.Bucket(this, 'StagingBucket', {
@@ -73,6 +82,7 @@ export class FoundationStack extends Stack {
     );
 
     new CfnOutput(this, 'StagingBucketName', { value: this.stagingBucket.bucketName });
-    new CfnOutput(this, 'GitHubSecretName', { value: secretName(config) });
+    new CfnOutput(this, 'GhcrSecretName', { value: ghcrSecretName(config) });
+    new CfnOutput(this, 'SandboxTokenSecretName', { value: sandboxTokenSecretName(config) });
   }
 }

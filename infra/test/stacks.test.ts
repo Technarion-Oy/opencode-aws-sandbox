@@ -28,14 +28,14 @@ beforeAll(() => {
 });
 
 describe('cost', () => {
-  it('has no resources with a fixed cost besides one secret', () => {
+  it('has no resources with a fixed cost besides the two secrets', () => {
     const allowedTypes = [foundation, codebuild, sandbox].flatMap((t) =>
       Object.values(t.toJSON().Resources as Record<string, { Type: string }>).map((r) => r.Type),
     );
     for (const type of allowedTypes) {
       expect(type).not.toMatch(/NatGateway|EIP|VPCEndpoint|AWS::EFS|AWS::ECR|LoadBalancer|AWS::ECS::Service|AWS::KMS/);
     }
-    foundation.resourceCountIs('AWS::SecretsManager::Secret', 1);
+    foundation.resourceCountIs('AWS::SecretsManager::Secret', 2);
     foundation.resourceCountIs('AWS::EC2::Subnet', 2);
     foundation.allResourcesProperties('AWS::EC2::Subnet', { MapPublicIpOnLaunch: true });
   });
@@ -56,7 +56,11 @@ describe('FoundationStack', () => {
     });
   });
 
-  it('creates the secret with a placeholder', () => {
+  it('creates both secrets with placeholders', () => {
+    foundation.hasResourceProperties('AWS::SecretsManager::Secret', {
+      Name: 'opencode-sandbox/github-token',
+      SecretString: 'PLACEHOLDER_REPLACE_ME',
+    });
     foundation.hasResourceProperties('AWS::SecretsManager::Secret', {
       Name: 'opencode-sandbox/github-credentials',
       SecretString: '{"username":"PLACEHOLDER_GITHUB_USERNAME","password":"PLACEHOLDER_REPLACE_ME"}',
@@ -116,6 +120,10 @@ describe('CodeBuildStack', () => {
     codebuild.hasOutput('ConfigHash', { Value: 'test-hash' });
   });
 
+  it('cannot read the sandbox token', () => {
+    expect(JSON.stringify(codebuild.toJSON())).not.toContain('SandboxGitHubToken');
+  });
+
   it('gives each project only its own S3 prefix', () => {
     expect(JSON.stringify(statements(codebuild, 'DockerWorkflowProject'))).not.toContain('image-baker');
     expect(JSON.stringify(statements(codebuild, 'ImageBakerProject'))).not.toContain('docker-workflows');
@@ -172,6 +180,15 @@ describe('SandboxStack', () => {
         }),
       ],
     });
+  });
+
+  it('gives containers the limited token, and the package token only to ECS itself', () => {
+    for (const task of Object.values(sandbox.findResources('AWS::ECS::TaskDefinition'))) {
+      const { RepositoryCredentials, ...container } = task.Properties.ContainerDefinitions[0];
+      expect(JSON.stringify(RepositoryCredentials)).toContain('GitHubCredentials');
+      expect(JSON.stringify(container.Secrets)).toContain('SandboxGitHubToken');
+      expect(JSON.stringify(container)).not.toContain('GitHubCredentials');
+    }
   });
 
   it('alerts by email on a 30-minute schedule with minimal permissions', () => {

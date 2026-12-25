@@ -7,8 +7,8 @@ log() { echo "[sandbox] $*"; }
 setup_github() {
   if [[ -z "${GH_TOKEN:-}" || "$GH_TOKEN" == "PLACEHOLDER_REPLACE_ME" ]]; then
     unset GH_TOKEN # gh would otherwise keep trying the placeholder.
-    log "WARNING: no GitHub token. Store a GitHub username and PAT in the AWS Secrets Manager secret"
-    log "WARNING: '<projectName>/github-credentials', then start a new sandbox."
+    log "WARNING: no GitHub token. Store a fine-grained GitHub PAT in the AWS Secrets Manager secret"
+    log "WARNING: '<projectName>/github-token', then start a new sandbox."
     return
   fi
   gh auth setup-git --hostname github.com || log "WARNING: 'gh auth setup-git' failed."

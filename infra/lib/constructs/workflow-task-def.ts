@@ -11,7 +11,9 @@ export interface WorkflowTaskDefProps {
   workflow: WorkflowConfig;
   executionRole: iam.IRole;
   taskRole: iam.IRole;
-  githubSecret: secretsmanager.ISecret;
+  /** Used by ECS to pull the image; not visible in the container. */
+  ghcrSecret: secretsmanager.ISecret;
+  sandboxTokenSecret: secretsmanager.ISecret;
   logGroup: logs.ILogGroup;
   stagingBucketName: string;
   dockerWorkflowProjectName: string;
@@ -41,13 +43,13 @@ export class WorkflowTaskDef extends Construct {
     this.taskDefinition.addContainer(CONTAINER_NAME, {
       image: ecs.ContainerImage.fromRegistry(
         `${imageRepository(config, workflow.name)}:${workflow.imageTag ?? 'latest'}`,
-        config.ghcrImagesPrivate ? { credentials: props.githubSecret } : {},
+        config.ghcrImagesPrivate ? { credentials: props.ghcrSecret } : {},
       ),
       essential: true,
       // Reaps orphaned processes and forwards SIGTERM to the entrypoint.
       linuxParameters: new ecs.LinuxParameters(this, 'LinuxParameters', { initProcessEnabled: true }),
       logging: ecs.LogDrivers.awsLogs({ logGroup: props.logGroup, streamPrefix: workflow.name }),
-      secrets: { GH_TOKEN: ecs.Secret.fromSecretsManager(props.githubSecret, 'password') },
+      secrets: { GH_TOKEN: ecs.Secret.fromSecretsManager(props.sandboxTokenSecret) },
       environment: {
         AWS_REGION: config.awsRegion,
         AWS_DEFAULT_REGION: config.awsRegion,

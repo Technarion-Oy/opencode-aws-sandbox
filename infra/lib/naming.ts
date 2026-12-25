@@ -11,7 +11,11 @@ export const DOCKER_WORKFLOWS_PREFIX = 'docker-workflows';
 
 export const stackName = (config: SandboxConfig, suffix: string): string => `${config.projectName}-${suffix}`;
 
-export const secretName = (config: SandboxConfig): string => `${config.projectName}/github-credentials`;
+/** Classic PAT with write:packages only, for pulling and pushing ghcr.io images. Never given to sandboxes. */
+export const ghcrSecretName = (config: SandboxConfig): string => `${config.projectName}/github-credentials`;
+
+/** Fine-grained PAT for the repositories sandboxes may work on, injected as GH_TOKEN. */
+export const sandboxTokenSecretName = (config: SandboxConfig): string => `${config.projectName}/github-token`;
 
 /** Image repository without a tag. Registry paths must be lowercase even if the GitHub owner is not. */
 export const imageRepository = (config: SandboxConfig, workflowName: string): string =>

@@ -1,8 +1,8 @@
 # OpenCode AWS sandbox
 
-Disposable development containers on AWS Fargate, with [OpenCode](https://opencode.ai) connected to Amazon Bedrock. You connect from VS Code through a Remote Tunnel, so nothing listens for inbound traffic. Sandboxes stop themselves when idle, and the setup costs about $0.40 a month when nothing is running.
+Disposable development containers on AWS Fargate, with [OpenCode](https://opencode.ai) connected to Amazon Bedrock. You connect from VS Code through a Remote Tunnel, so nothing listens for inbound traffic. Sandboxes stop themselves when idle, and the setup costs about $0.80 a month (two stored secrets) when nothing is running.
 
-[SPEC.md](SPEC.md) has the full design.
+[SPEC.md](SPEC.md) has the original design. One difference: it uses a single GitHub token, while this setup has two, so that sandboxes only reach selected repositories.
 
 > **Nothing on a sandbox's disk survives.** Push your work to GitHub before you stop it or walk away.
 
@@ -45,15 +45,28 @@ Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hour
 
 4. On the **Variables** tab of the same page, add the repository variable `ALERT_EMAIL`, for the long-running and budget alerts. Without it neither is sent. It is not in the config so that the address stays out of git.
 5. Run the **Deploy infrastructure** workflow, then confirm the subscription email from AWS.
-6. Store a GitHub username and classic PAT (scopes `repo`, `read:packages`, `write:packages`; authorize it for the organization if it uses SSO):
+6. Create two GitHub tokens and store them in AWS. Run the commands in zsh; they ask for the token without showing it.
 
-   ```bash
+   **Sandbox token**, available to everything that runs in a sandbox. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with your organization as the resource owner and an expiry date. Select only the repositories sandboxes should work on, with read and write access to **Contents** and **Pull requests**. Add **Workflows** only if sandboxes should edit GitHub Actions files.
+
+   ```zsh
+   read -rs "TOKEN?Sandbox token: " && echo
    aws secretsmanager put-secret-value --region eu-north-1 \
-     --secret-id opencode-sandbox/github-credentials \
-     --secret-string '{"username":"<username>","password":"<token>"}'
+     --secret-id opencode-sandbox/github-token --secret-string "$TOKEN"
+   unset TOKEN
    ```
 
-   Every sandbox gets this token, so everything run in a sandbox can use it. Give it no more access than needed.
+   **Image token**, for pulling and pushing the container images. ghcr.io needs a [classic token with only `write:packages`](https://github.com/settings/tokens/new?scopes=write:packages). Check that `repo` is **not** selected, and authorize the token for the organization if it uses SSO.
+
+   ```zsh
+   read -rs "TOKEN?Image token: " && echo
+   aws secretsmanager put-secret-value --region eu-north-1 \
+     --secret-id opencode-sandbox/github-credentials \
+     --secret-string "{\"username\":\"<github-username>\",\"password\":\"$TOKEN\"}"
+   unset TOKEN
+   ```
+
+   Sandboxes are not given the image token, but code in one could still obtain it through the CodeBuild project behind `cb-docker-build`.
 7. Run the **Bake images** workflow.
 8. Make sure the account can use the Anthropic models in Bedrock. An administrator may need to accept the terms or submit the use-case form in the Bedrock console first.
 
@@ -84,7 +97,8 @@ npm run check    # typecheck, tests, cdk synth; needs no AWS credentials
 
 ## Troubleshooting
 
-- **The image cannot be pulled:** the secret still has its placeholder, the token lacks `read:packages`, or no images are baked yet.
+- **The image cannot be pulled:** `github-credentials` still has its placeholder, its token lacks `write:packages`, or no images are baked yet.
+- **`gh` or `git` cannot find a repository:** the sandbox token does not include it, or has expired. Start a new sandbox after replacing the token.
 - **The tunnel gets another name:** a running sandbox already uses that name. Pass a different `--name`.
 - **OpenCode reports `AccessDenied`:** the model is not enabled in the account, or `bedrockModelArns` excludes it.
 - **Anything else:** see the log groups `/ecs/opencode-sandbox/sandbox` and `/codebuild/opencode-sandbox/*`.

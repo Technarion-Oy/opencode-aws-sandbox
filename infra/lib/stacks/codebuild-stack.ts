@@ -4,7 +4,7 @@ import type * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
 import type { SandboxConfig } from '../../../config/sandbox.config';
 import { dockerWorkflowBuildSpec, imageBakerBuildSpec } from '../buildspecs';
-import { DOCKER_WORKFLOWS_PREFIX, IMAGE_BAKER_PREFIX, secretName } from '../naming';
+import { DOCKER_WORKFLOWS_PREFIX, ghcrSecretName, IMAGE_BAKER_PREFIX } from '../naming';
 import type { FoundationStack } from './foundation-stack';
 
 export interface CodeBuildStackProps extends StackProps {
@@ -48,7 +48,7 @@ export class CodeBuildStack extends Stack {
           privileged: true,
         },
         environmentVariables: Object.fromEntries(
-          Object.entries({ GITHUB_SECRET_ID: secretName(config), DOCKER_BUILDKIT: '1', ...options.variables }).map(
+          Object.entries({ GITHUB_SECRET_ID: ghcrSecretName(config), DOCKER_BUILDKIT: '1', ...options.variables }).map(
             ([key, value]) => [key, { value }],
           ),
         ),
@@ -57,7 +57,7 @@ export class CodeBuildStack extends Stack {
         logging: { cloudWatch: { logGroup: options.logGroup } },
       });
       foundation.stagingBucket.grantRead(result, `${options.prefix}/*`);
-      foundation.githubSecret.grantRead(result);
+      foundation.ghcrSecret.grantRead(result);
       options.logGroup.grantWrite(result);
       return result;
     };
