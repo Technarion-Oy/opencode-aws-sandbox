@@ -35,8 +35,15 @@ Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hour
 
 1. Review `config/sandbox.config.ts`: region, models, workflows and nightly shutdown.
 2. Bootstrap CDK, once per account and region: `npm ci && npx cdk bootstrap aws://<account-id>/eu-north-1`
-3. Create the CI user with an AWS admin profile: `./scripts/create-gha-iam-user.sh`. Add the three printed values as GitHub Actions **secrets**.
-4. Add the GitHub Actions **variable** `ALERT_EMAIL`, for the long-running and budget alerts. Without it neither is sent. It is not in the config so that the address stays out of git.
+3. Create the CI user with an AWS admin profile: `./scripts/create-gha-iam-user.sh`. In GitHub, open **Settings > Secrets and variables > Actions > Secrets** and add the three printed values as repository secrets with exactly these names:
+
+   | Secret | Value |
+   | :--- | :--- |
+   | `AWS_ACCESS_KEY_ID` | The printed access key ID |
+   | `AWS_SECRET_ACCESS_KEY` | The printed secret key, shown only once |
+   | `AWS_REGION` | `eu-north-1`, the same as `awsRegion` in the config |
+
+4. On the **Variables** tab of the same page, add the repository variable `ALERT_EMAIL`, for the long-running and budget alerts. Without it neither is sent. It is not in the config so that the address stays out of git.
 5. Run the **Deploy infrastructure** workflow, then confirm the subscription email from AWS.
 6. Store a GitHub username and classic PAT (scopes `repo`, `read:packages`, `write:packages`; authorize it for the organization if it uses SSO):
 
