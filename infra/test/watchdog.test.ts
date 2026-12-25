@@ -65,6 +65,8 @@ describe('idle watchdog', () => {
 
   it.each([
     ['opencode', 'opencode run fix-it'],
+    ['Claude Code', 'claude'],
+    ['Antigravity', '/usr/local/bin/agy -p fix-it'],
     ['a build', 'bash /usr/local/bin/cb-docker-build --tag x'],
     ['git by path', '/usr/bin/git clone x'],
     ['npm', 'npm run build'],

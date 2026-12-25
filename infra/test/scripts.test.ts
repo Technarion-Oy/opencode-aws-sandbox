@@ -265,6 +265,16 @@ describe('entrypoint', () => {
     expect(box.read('.gitconfig')).toMatch(/name = octo\n\s*email = 7\+octo@users\.noreply\.github\.com/);
   });
 
+  it('gives Claude Code and Antigravity every guide, without replacing existing instructions', async () => {
+    for (const dir of ['context/base', 'context/workflow', '.gemini']) mkdirSync(box.path(dir), { recursive: true });
+    box.write('context/base/AGENTS.md', 'base guide\n');
+    box.write('context/workflow/wails3.md', 'workflow guide\n');
+    box.write('.gemini/AGENTS.md', 'mine');
+    await entrypoint({ CONTEXT_DIR: box.path('context') }, 'true');
+    expect(box.read('.claude/CLAUDE.md')).toBe('base guide\n\nworkflow guide\n\n');
+    expect(box.read('.gemini/AGENTS.md')).toBe('mine');
+  });
+
   it('exits 0 on idle shutdown, and with the error when the tunnel fails', async () => {
     const tunnel = '[ "$2" = user ] || exec /bin/sleep 20';
     const idle = await entrypoint({}, tunnel, '/bin/sleep 0.5; : > "$IDLE_SHUTDOWN_MARKER"; kill "$1"');

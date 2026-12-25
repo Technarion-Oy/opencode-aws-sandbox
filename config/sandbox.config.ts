@@ -56,7 +56,7 @@ export const sandboxConfig: SandboxConfig = {
     'arn:aws:bedrock:eu-north-1:*:inference-profile/*',
     'arn:aws:bedrock:*::foundation-model/*',
   ],
-  defaultModel: 'amazon-bedrock/eu.anthropic.claude-opus-5-5',
+  defaultModel: 'amazon-bedrock/eu.anthropic.claude-sonnet-4-6',
 
   cpuArchitecture: 'X86_64',
   githubOwner: 'Technarion-Oy',

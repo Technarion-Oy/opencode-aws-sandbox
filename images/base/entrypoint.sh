@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Container entrypoint: GitHub auth, OpenCode context, VS Code tunnel and idle watchdog.
+# Container entrypoint: GitHub auth, agent context, VS Code tunnel and idle watchdog.
 set -uo pipefail
 
 log() { echo "[sandbox] $*"; }
@@ -35,6 +35,18 @@ setup_opencode() {
   [[ -e "$config/opencode.json" ]] || cp /opt/opencode/default-opencode.json "$config/opencode.json"
 }
 
+# Claude Code and Antigravity each read one global instructions file, so join all guides into it.
+setup_subscription_agents() {
+  local context="${CONTEXT_DIR:-/opt/opencode/context}" target guide
+  for target in "$HOME/.claude/CLAUDE.md" "$HOME/.gemini/AGENTS.md"; do
+    [[ -e "$target" ]] && continue
+    mkdir -p "$(dirname "$target")"
+    for guide in "$context"/base/*.md "$context"/workflow/*.md; do
+      [[ -r "$guide" ]] && { cat "$guide"; echo; }
+    done >"$target"
+  done
+}
+
 run_tunnel() {
   # GitHub PATs do not work here: the tunnel service needs its own device login.
   until code tunnel user login --provider github; do
@@ -52,6 +64,7 @@ export TUNNEL_NAME="${TUNNEL_NAME:-opencode-sandbox}"
 
 setup_github
 setup_opencode
+setup_subscription_agents
 
 log "Starting VS Code tunnel '$TUNNEL_NAME' (workflow: ${WORKFLOW_NAME:-base})."
 run_tunnel &

@@ -1,6 +1,6 @@
 # OpenCode AWS sandbox
 
-Disposable development containers on AWS Fargate, with [OpenCode](https://opencode.ai) connected to Amazon Bedrock. You connect from VS Code through a Remote Tunnel, so nothing listens for inbound traffic. Sandboxes stop themselves when idle, and the setup costs about $0.80 a month (two stored secrets) when nothing is running.
+Disposable development containers on AWS Fargate, with [OpenCode](https://opencode.ai) connected to Amazon Bedrock, plus Claude Code and Google Antigravity for use with your own subscriptions. You connect from VS Code through a Remote Tunnel, so nothing listens for inbound traffic. Sandboxes stop themselves when idle, and the setup costs about $0.80 a month (two stored secrets) when nothing is running.
 
 [SPEC.md](SPEC.md) has the original design. One difference: it uses a single GitHub token, while this setup has two, so that sandboxes only reach selected repositories.
 
@@ -19,9 +19,18 @@ Open the printed URL, enter the code, then connect in VS Code: **Remote Explorer
 ```bash
 gh repo clone <owner>/<repo>     # already authenticated
 opencode                         # already connected to Bedrock
+claude                           # Claude Code, with your Claude subscription
+agy                              # Google Antigravity, with your Google subscription
 cb-docker-build --tag test:1     # Docker builds run in CodeBuild
 keepalive 2h                     # pause the idle shutdown
 ```
+
+Claude Code and Antigravity need a login in every new sandbox, because logins are kept on its disk:
+
+- **Claude Code:** run `claude`, choose the subscription login, open the printed URL (press `c` to copy it) in your own browser and paste the code back.
+- **Antigravity:** run `agy login --no-browser`, open the printed URL in your own browser and paste the code back. Google Workspace subscriptions alone do not include Antigravity usage.
+
+Anything that runs in the sandbox can read these logins, so only use them with code you trust. An open `claude`, `agy` or `opencode` session counts as activity, so exit it to let the sandbox stop.
 
 When you are done:
 
@@ -96,7 +105,7 @@ If an organization is missing from the owner list, it does not allow fine-graine
 
 A sandbox reads the token once, when it starts, so running ones keep the old token and new ones get the new one. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
 
-**Update tools.** OpenCode, Go, Node.js, pnpm and Wails versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
+**Update tools.** OpenCode, Claude Code, Antigravity, Go, Node.js, pnpm and Wails versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
 
 ## Development
 
@@ -110,7 +119,7 @@ npm run check    # typecheck, tests, cdk synth; needs no AWS credentials
 | `config/` | The one configuration file |
 | `infra/` | CDK stacks, Lambdas and tests |
 | `images/` | Base and workflow images |
-| `context/` | Instructions for OpenCode, baked into the base image |
+| `context/` | Instructions for the coding agents, baked into the base image |
 | `scripts/` | Start, stop and setup scripts |
 
 ## Troubleshooting

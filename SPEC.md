@@ -193,6 +193,8 @@ The base image provides a stateless, non-root Linux development environment tail
 | AWS CLI v2 (`aws`) | Official AWS CLI v2 installer zip | S3 upload & CodeBuild invocation (`cb-docker-build`), AWS inspection |
 | VS Code CLI (`code`) | Official Microsoft CLI tarball (`cli-linux-x64` / `cli-linux-arm64`) into `/usr/local/bin/code` | Headless `code tunnel` server |
 | OpenCode CLI (`opencode`) | Official OpenCode installer (`https://opencode.ai/v2/install`) or pinned binary into `/usr/local/bin/opencode` | Primary LLM coding agent |
+| Claude Code CLI (`claude`) | Pinned, checksum-verified binary in `/usr/local/bin/claude` | Coding agent on the user's own Claude subscription |
+| Antigravity CLI (`agy`) | Pinned, checksum-verified GitHub release in `/usr/local/bin/agy` | Coding agent on the user's own Google subscription |
 | `cb-docker-build` | Baked into `/usr/local/bin/cb-docker-build` | Ready script to archive local source files, upload to S3 staging bucket, trigger CodeBuild Docker project, and stream build logs |
 | `idle-watchdog` & `keepalive` | Baked into `/usr/local/bin/` + `/opt/opencode/watchdog.conf` | Rule-based 30-minute idle auto-shutdown monitor and manual keep-alive helper |
 | Core CLI Utilities | APT (`curl`, `wget`, `jq`, `ripgrep`, `fd-find`, `zip`, `unzip`, `tar`, `tmux`, `less`, `vim`, `tree`, `gnupg`, `procps`) | Terminal productivity, OpenCode search tools, archive creation, process/CPU inspection |
@@ -291,7 +293,7 @@ CPU_ACTIVE_THRESHOLD_PERCENT=2.0  # Aggregate non-idle CPU % considered active w
 PTY_IDLE_WINDOW_SECONDS=120       # Recent terminal I/O on /dev/pts/* counts as active
 CHECK_VSCODE_EXTENSION_HOST=true  # Active VS Code Remote extensionHost counts as active
 CHECK_ECS_EXEC_SESSION=true       # Active ssm-session-worker counts as active
-WATCHED_PROCESS_REGEX="opencode|cb-docker-build|git|gh|go|wails3|node|npm|pnpm|make|cargo|pytest"
+WATCHED_PROCESS_REGEX="opencode|claude|agy|cb-docker-build|git|gh|go|wails3|node|npm|pnpm|make|cargo|pytest"
 KEEPALIVE_FILE="/tmp/sandbox-keepalive-until"
 ```
 
