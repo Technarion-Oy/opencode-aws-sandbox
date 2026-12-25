@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 import { Annotations, CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
-import * as budgets from 'aws-cdk-lib/aws-budgets';
 import type * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as events from 'aws-cdk-lib/aws-events';
@@ -9,6 +8,7 @@ import type { Construct } from 'constructs';
 import type { SandboxConfig } from '../../../config/sandbox.config';
 import { bedrockPolicyStatements } from '../constructs/bedrock-policy';
 import { LongRunningAlert } from '../constructs/long-running-alert';
+import { MonthlyBudget } from '../constructs/monthly-budget';
 import { ScheduledClusterFunction } from '../constructs/scheduled-cluster-function';
 import { WorkflowTaskDef } from '../constructs/workflow-task-def';
 import { DOCKER_WORKFLOWS_PREFIX } from '../naming';
@@ -72,22 +72,10 @@ export class SandboxStack extends Stack {
       );
     }
     if (config.monthlyBudgetUsd && config.alertEmail) {
-      const subscribers = [{ subscriptionType: 'EMAIL', address: config.alertEmail }];
-      new budgets.CfnBudget(this, 'MonthlyBudget', {
-        budget: {
-          budgetType: 'COST',
-          timeUnit: 'MONTHLY',
-          budgetLimit: { amount: config.monthlyBudgetUsd, unit: 'USD' },
-        },
-        notificationsWithSubscribers: [80, 100].map((threshold) => ({
-          notification: {
-            notificationType: 'ACTUAL',
-            comparisonOperator: 'GREATER_THAN',
-            threshold,
-            thresholdType: 'PERCENTAGE',
-          },
-          subscribers,
-        })),
+      new MonthlyBudget(this, 'MonthlyBudget', {
+        namePrefix: `${config.projectName}-monthly`,
+        limitUsd: config.monthlyBudgetUsd,
+        email: config.alertEmail,
       });
     }
 

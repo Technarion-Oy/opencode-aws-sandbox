@@ -60,7 +60,7 @@ idle-watchdog "$tunnel_pid" &
 watchdog_pid=$!
 
 stopping=false
-# shellcheck disable=SC2329 # called by the trap
+# shellcheck disable=SC2317,SC2329 # called by the trap
 stop() {
   stopping=true
   kill -TERM "$tunnel_pid" "$watchdog_pid" 2>/dev/null

@@ -14,7 +14,9 @@ config_value() {
   sed -n "s/^  $1: '\([^']*\)',.*/\1/p" "$ROOT_DIR/config/sandbox.config.ts" | head -n 1
 }
 
-need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || die "$1 needs a value"; }
+need_value() {
+  if [ "$#" -lt 2 ] || [ -z "$2" ]; then die "$1 needs a value"; fi
+}
 
 # Uses REGION and PROFILE when set. Exports the region for every later aws call.
 init_aws() {

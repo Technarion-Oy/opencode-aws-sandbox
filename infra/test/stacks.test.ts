@@ -185,18 +185,21 @@ describe('SandboxStack', () => {
 
   it('adds the nightly shutdown and the budget', () => {
     sandbox.hasResourceProperties('AWS::Events::Rule', { ScheduleExpression: 'cron(0 22 * * ? *)' });
-    sandbox.hasResourceProperties('AWS::Budgets::Budget', {
-      NotificationsWithSubscribers: [80, 100].map((Threshold) =>
-        Match.objectLike({ Notification: Match.objectLike({ Threshold }) }),
-      ),
-    });
+    // CloudFormation cannot create this type in eu-north-1.
+    sandbox.resourceCountIs('AWS::Budgets::Budget', 0);
+    const [budget] = Object.values(sandbox.findResources('Custom::MonthlyBudget'));
+    const create = JSON.stringify(budget?.Properties.Create);
+    for (const text of ['createBudget', 'us-east-1', 'alerts@example.com', 'Threshold\\":80', 'Threshold\\":100']) {
+      expect(create).toContain(text);
+    }
+    expect(actions(statements(sandbox, 'MonthlyBudget'))).toEqual(['budgets:ModifyBudget']);
   });
 });
 
 describe('without an alert email', () => {
   it('still deploys, with a warning and no budget', () => {
     const { sandbox: stack } = createStacks(new App(), { ...config, alertEmail: undefined });
-    Template.fromStack(stack).resourceCountIs('AWS::Budgets::Budget', 0);
+    Template.fromStack(stack).resourceCountIs('Custom::MonthlyBudget', 0);
     Annotations.fromStack(stack).hasWarning('*', Match.stringLikeRegexp('ALERT_EMAIL is not set'));
   });
 });
