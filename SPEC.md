@@ -146,6 +146,7 @@ opencode-aws-sandbox/
 │   ├── base/
 │   │   ├── Dockerfile                       # Base image: dev tools, VS Code CLI, OpenCode, watchdog, cb-docker-build, context
 │   │   ├── entrypoint.sh                    # Configures gh/git, wires OpenCode context, launches watchdog & code tunnel
+│   │   ├── agent-aliases.sh                 # Runs claude and agy without permission prompts in interactive shells
 │   │   ├── opencode.json                    # Global OpenCode config (Bedrock + baked instructions paths)
 │   │   ├── watchdog.conf                    # Baked declarative idle watchdog rules (30m timeout, watched processes, CPU floor)
 │   │   └── scripts/
@@ -322,6 +323,9 @@ Baked into the base image and copied/linked to `/home/dev/.config/opencode/openc
     "/opt/opencode/context/base/*.md",
     "/opt/opencode/context/workflow/*.md"
   ],
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" }
+  ],
   "providers": {
     "amazon-bedrock": {
       "settings": {
@@ -331,6 +335,8 @@ Baked into the base image and copied/linked to `/home/dev/.config/opencode/openc
   }
 }
 ```
+
+The `permissions` rule removes OpenCode's remaining prompts. `/opt/opencode/agent-aliases.sh` does the same for `claude` and `agy` in interactive shells.
 
 ### 5.2 Required Baked Markdown Context Files (`context/`)
 All files under `context/` are copied into `/opt/opencode/context/base/` during the base image build. Keep them concise and high-signal (< 6 KB total) to preserve LLM token budget.

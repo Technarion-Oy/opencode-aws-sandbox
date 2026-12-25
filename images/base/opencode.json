@@ -6,6 +6,9 @@
     "/opt/opencode/context/base/*.md",
     "/opt/opencode/context/workflow/*.md"
   ],
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" }
+  ],
   "providers": {
     "amazon-bedrock": {
       "settings": {

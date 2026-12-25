@@ -297,6 +297,21 @@ describe('entrypoint', () => {
   });
 });
 
+describe('agent defaults', () => {
+  it.each(['claude', 'agy'])('runs %s without permission prompts, also for subcommands', async (cli) => {
+    box.stub(cli, 'echo "args: $*"');
+    // Aliases apply from the next line on.
+    const script = `shopt -s expand_aliases\n. '${root}/images/base/agent-aliases.sh'\n${cli} login\ncommand ${cli} login`;
+    const result = await box.run('bash', ['-c', script]);
+    expect(result.output).toBe('args: --dangerously-skip-permissions login\nargs: login\n');
+  });
+
+  it('lets OpenCode do everything', () => {
+    const config = JSON.parse(readFileSync(`${root}/images/base/opencode.json`, 'utf8'));
+    expect(config.permissions).toEqual([{ action: '*', resource: '*', effect: 'allow' }]);
+  });
+});
+
 describe('baked context', () => {
   const files = ['AGENTS', 'ways-of-working', 'idle-shutdown', 'github-auth', 'docker-workflows', 'bedrock-usage'];
   it('has every guide, within 6 KB', () => {

@@ -83,11 +83,14 @@ RUN userdel --remove ubuntu 2>/dev/null || true; \
 
 COPY context/ /opt/opencode/context/base/
 COPY images/base/opencode.json /opt/opencode/default-opencode.json
+COPY images/base/agent-aliases.sh /opt/opencode/agent-aliases.sh
 COPY images/base/watchdog.conf /opt/opencode/watchdog.conf
 COPY --chmod=0755 images/base/entrypoint.sh /usr/local/bin/sandbox-entrypoint
 COPY --chmod=0755 images/base/scripts/cb-docker-build.sh /usr/local/bin/cb-docker-build
 COPY --chmod=0755 images/base/scripts/idle-watchdog.sh /usr/local/bin/idle-watchdog
 COPY --chmod=0755 images/base/scripts/keepalive.sh /usr/local/bin/keepalive
+
+RUN echo '. /opt/opencode/agent-aliases.sh' >> /etc/bash.bashrc
 
 # There is no desktop keyring, so logins are kept in files on the ephemeral disk.
 ENV VSCODE_CLI_USE_FILE_KEYCHAIN=1 AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true

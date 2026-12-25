@@ -30,7 +30,11 @@ Claude Code and Antigravity need a login in every new sandbox, because logins ar
 - **Claude Code:** run `claude`, choose the subscription login, open the printed URL (press `c` to copy it) in your own browser and paste the code back.
 - **Antigravity:** run `agy login --no-browser`, open the printed URL in your own browser and paste the code back. Google Workspace subscriptions alone do not include Antigravity usage.
 
-Anything that runs in the sandbox can read these logins, so only use them with code you trust. An open `claude`, `agy` or `opencode` session counts as activity, so exit it to let the sandbox stop.
+Anything that runs in the sandbox can read these logins, so only use them with code you trust.
+
+**Agents run without permission prompts.** In the sandbox's terminals, `claude` and `agy` are aliases that add `--dangerously-skip-permissions`, and OpenCode is configured to allow every action. An agent misled by a malicious repository or web page could therefore use the GitHub token, the AWS task role and your logins, so protect `main` on the repositories the token can reach. To get the prompts back, run `command claude` or `command agy`, or edit `permissions` in `~/.config/opencode/opencode.json`.
+
+An open `claude`, `agy` or `opencode` session counts as activity, so exit it to let the sandbox stop.
 
 When you are done:
 
