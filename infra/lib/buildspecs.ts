@@ -70,7 +70,7 @@ if [ "$PUSH_IMAGE" = "true" ]; then docker push "$IMAGE_TAG"; fi
 `;
 
 const base = (script: string) => ({
-  version: '0.2',
+  version: 0.2, // A number: CodeBuild batch builds reject the string '0.2'.
   env: { shell: 'bash' },
   phases: { build: { commands: [script] } },
 });

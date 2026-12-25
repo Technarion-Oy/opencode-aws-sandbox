@@ -110,6 +110,12 @@ describe('CodeBuildStack', () => {
     });
   });
 
+  it('writes the buildspec version as a number, which batch builds require', () => {
+    for (const name of ['opencode-sandbox-image-baker', 'opencode-sandbox-docker-workflows']) {
+      expect(buildSpec(name).version).toBe(0.2);
+    }
+  });
+
   it('runs both projects privileged, with batch builds only for the baker', () => {
     codebuild.allResourcesProperties('AWS::CodeBuild::Project', { Environment: { PrivilegedMode: true } });
     codebuild.resourcePropertiesCountIs(
