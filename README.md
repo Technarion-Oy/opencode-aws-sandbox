@@ -47,7 +47,7 @@ Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hour
 5. Run the **Deploy infrastructure** workflow, then confirm the subscription email from AWS.
 6. Create two GitHub tokens and store them in AWS. Run the commands in zsh; they ask for the token without showing it.
 
-   **Sandbox token**, available to everything that runs in a sandbox. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with your organization as the resource owner and an expiry date. Select only the repositories sandboxes should work on, with read and write access to **Contents** and **Pull requests**. Add **Workflows** only if sandboxes should edit GitHub Actions files.
+   **Sandbox token**, available to everything that runs in a sandbox. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with an expiry date. As the **resource owner**, pick whoever owns the repositories: the organization, or your own account for personal ones. One token covers one owner; see [Changing things](#changing-things) for switching. Select only the repositories sandboxes should work on, with read and write access to **Contents** and **Pull requests**. Add **Workflows** only if sandboxes should edit GitHub Actions files.
 
    ```zsh
    read -rs "TOKEN?Sandbox token: " && echo
@@ -80,7 +80,7 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
 
 **Change the sandbox's GitHub token.** A fine-grained token covers one owner: your own account or one organization. To work on another owner's repositories, or a different selection, replace the stored token before starting a sandbox:
 
-1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). Pick the resource owner, only the repositories you need, read and write access to **Contents** and **Pull requests**, and a short expiry.
+1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). As the resource owner, pick the account or organization in the repository's URL (`github.com/<owner>/<repo>`). Select only the repositories you need, read and write access to **Contents** and **Pull requests**, and a short expiry.
 2. Store it (in zsh):
 
    ```zsh
@@ -91,6 +91,8 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
    ```
 
 3. Start a sandbox, and check with `gh auth status` and `gh repo view <owner>/<repo>`.
+
+If an organization is missing from the owner list, it does not allow fine-grained tokens, or you are not a member. Some organizations must also approve the token before it works. Fine-grained tokens do not cover repositories where you are only an outside collaborator.
 
 A sandbox reads the token once, when it starts, so running ones keep the old token and new ones get the new one. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
 
