@@ -78,6 +78,22 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
 
 **Change models.** Switch with `/models` in OpenCode, or set `defaultModel`. Every Bedrock model is allowed; to restrict that, list specific ARNs in `bedrockModelArns`. Model IDs starting with `eu.` keep requests in EU regions, while `global.` ones can be processed anywhere. Some models, such as Claude Fable 5.2 and Opus 5.6, only work after the account's Bedrock data retention mode is set to `aws_review`.
 
+**Change the sandbox's GitHub token.** A fine-grained token covers one owner: your own account or one organization. To work on another owner's repositories, or a different selection, replace the stored token before starting a sandbox:
+
+1. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new). Pick the resource owner, only the repositories you need, read and write access to **Contents** and **Pull requests**, and a short expiry.
+2. Store it (in zsh):
+
+   ```zsh
+   read -rs "TOKEN?Sandbox token: " && echo
+   aws secretsmanager put-secret-value --region eu-north-1 \
+     --secret-id opencode-sandbox/github-token --secret-string "$TOKEN"
+   unset TOKEN
+   ```
+
+3. Start a sandbox, and check with `gh auth status` and `gh repo view <owner>/<repo>`.
+
+A sandbox reads the token once, when it starts, so running ones keep the old token and new ones get the new one. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
+
 **Update tools.** OpenCode, Go, Node.js, pnpm and Wails versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
 
 ## Development
