@@ -1,0 +1,17 @@
+{
+  "app": "npx tsx infra/bin/app.ts",
+  "watch": {
+    "include": [
+      "infra/**",
+      "config/**"
+    ]
+  },
+  "context": {
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:target-partitions": [
+      "aws"
+    ],
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

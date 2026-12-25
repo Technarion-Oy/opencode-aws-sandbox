@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "{env:OPENCODE_DEFAULT_MODEL}",
+  "update": "disable",
+  "instructions": [
+    "/opt/opencode/context/base/*.md",
+    "/opt/opencode/context/workflow/*.md"
+  ],
+  "providers": {
+    "amazon-bedrock": {
+      "settings": {
+        "region": "{env:BEDROCK_REGION}"
+      }
+    }
+  }
+}

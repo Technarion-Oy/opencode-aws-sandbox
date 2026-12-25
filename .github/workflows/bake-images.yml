@@ -1,0 +1,40 @@
+name: Bake images
+
+on:
+  push:
+    branches: [main]
+    paths: ['images/**', 'context/**', 'config/**', '.github/workflows/bake-images.yml']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to use instead of the commit SHA
+        required: false
+        type: string
+      no_cache:
+        description: Rebuild every layer, to pick up new packages
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bake-images
+
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      IMAGE_TAG: ${{ inputs.tag || github.sha }}
+      NO_CACHE: ${{ inputs.no_cache || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION || vars.AWS_REGION }}
+      - name: Bake
+        run: ./scripts/ci/bake-images.sh

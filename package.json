@@ -1,0 +1,33 @@
+{
+  "name": "opencode-aws-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ephemeral OpenCode + Amazon Bedrock sandboxes on ECS Fargate",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth --quiet",
+    "diff": "cdk diff --all",
+    "deploy": "cdk deploy --all --require-approval never",
+    "check": "npm run typecheck && npm test && npm run synth"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-ecs": "^3.1197.0",
+    "@aws-sdk/client-sns": "^3.1197.0",
+    "@types/node": "^22.20.8",
+    "aws-cdk": "^2.1152.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  }
+}
