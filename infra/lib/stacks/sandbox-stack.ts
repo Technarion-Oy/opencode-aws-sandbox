@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
+import { Annotations, CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
 import type * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
@@ -65,6 +65,12 @@ export class SandboxStack extends Stack {
       });
     }
 
+    if (!config.alertEmail) {
+      Annotations.of(this).addWarningV2(
+        'opencode-sandbox:noAlertEmail',
+        'ALERT_EMAIL is not set: nobody receives long-running alerts, and no budget alert is created.',
+      );
+    }
     if (config.monthlyBudgetUsd && config.alertEmail) {
       const subscribers = [{ subscriptionType: 'EMAIL', address: config.alertEmail }];
       new budgets.CfnBudget(this, 'MonthlyBudget', {

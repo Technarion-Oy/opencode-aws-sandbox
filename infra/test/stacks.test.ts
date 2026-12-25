@@ -1,5 +1,5 @@
 import { App } from 'aws-cdk-lib';
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type SandboxConfig, sandboxConfig } from '../../config/sandbox.config';
 import { createStacks } from '../lib/app-stacks';
@@ -190,6 +190,14 @@ describe('SandboxStack', () => {
         Match.objectLike({ Notification: Match.objectLike({ Threshold }) }),
       ),
     });
+  });
+});
+
+describe('without an alert email', () => {
+  it('still deploys, with a warning and no budget', () => {
+    const { sandbox: stack } = createStacks(new App(), { ...config, alertEmail: undefined });
+    Template.fromStack(stack).resourceCountIs('AWS::Budgets::Budget', 0);
+    Annotations.fromStack(stack).hasWarning('*', Match.stringLikeRegexp('ALERT_EMAIL is not set'));
   });
 });
 

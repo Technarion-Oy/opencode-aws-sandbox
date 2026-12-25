@@ -29,14 +29,14 @@ When you are done:
 ./scripts/stop-sandbox.sh
 ```
 
-Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hours of running, and every sandbox is stopped at 22:00 UTC, **including ones in use**. Run any script with `--help` for its options.
+Otherwise the sandbox stops after 30 idle minutes. An alert is sent after 6 hours of running, and every sandbox is stopped at 22:00 UTC, **including ones in use**. The AWS account gets an email at 80% and 100% of a $50 monthly budget. That is a warning, not a limit, and AWS cost data can lag by several hours. Run any script with `--help` for its options.
 
 ## First-time setup
 
 1. Review `config/sandbox.config.ts`: region, models, workflows and nightly shutdown.
 2. Bootstrap CDK, once per account and region: `npm ci && npx cdk bootstrap aws://<account-id>/eu-north-1`
 3. Create the CI user with an AWS admin profile: `./scripts/create-gha-iam-user.sh`. Add the three printed values as GitHub Actions **secrets**.
-4. Add the GitHub Actions **variable** `ALERT_EMAIL`, for the alerts. It is not in the config so that the address stays out of git.
+4. Add the GitHub Actions **variable** `ALERT_EMAIL`, for the long-running and budget alerts. Without it neither is sent. It is not in the config so that the address stays out of git.
 5. Run the **Deploy infrastructure** workflow, then confirm the subscription email from AWS.
 6. Store a GitHub username and classic PAT (scopes `repo`, `read:packages`, `write:packages`; authorize it for the organization if it uses SSO):
 
@@ -56,13 +56,7 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
 
 **Add a workflow.** Create `images/workflows/<name>/Dockerfile` (start from `wails3`), optionally with `context/*.md` for OpenCode and `watchdog.d/*.conf` for extra programs that count as activity. Register it in `config/sandbox.config.ts` and push.
 
-**Change models.** Edit `bedrockModelArns` and `defaultModel`. The default list uses `eu.` inference profiles, which keep requests in EU regions. Newer models may only have `global.` profiles, which can route requests outside the EU and need these ARNs as well:
-
-```ts
-'arn:aws:bedrock:eu-north-1:*:inference-profile/global.anthropic.<model>',
-'arn:aws:bedrock:eu-north-1::foundation-model/anthropic.<model>',
-'arn:aws:bedrock:::foundation-model/anthropic.<model>',
-```
+**Change models.** Switch with `/models` in OpenCode, or set `defaultModel`. Every Bedrock model is allowed; to restrict that, list specific ARNs in `bedrockModelArns`. Model IDs starting with `eu.` keep requests in EU regions, while `global.` ones can be processed anywhere. Some models, such as Claude Fable 5.2 and Opus 5.6, only work after the account's Bedrock data retention mode is set to `aws_review`.
 
 **Update tools.** OpenCode, Go, Node.js, pnpm and Wails versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
 
@@ -85,5 +79,5 @@ npm run check    # typecheck, tests, cdk synth; needs no AWS credentials
 
 - **The image cannot be pulled:** the secret still has its placeholder, the token lacks `read:packages`, or no images are baked yet.
 - **The tunnel gets another name:** a running sandbox already uses that name. Pass a different `--name`.
-- **OpenCode reports `AccessDenied`:** the model is not in `bedrockModelArns`, or not enabled in the account.
+- **OpenCode reports `AccessDenied`:** the model is not enabled in the account, or `bedrockModelArns` excludes it.
 - **Anything else:** see the log groups `/ecs/opencode-sandbox/sandbox` and `/codebuild/opencode-sandbox/*`.

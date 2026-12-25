@@ -40,7 +40,7 @@ export interface SandboxConfig {
   longRunningCheckMinutes?: number;
   /** EventBridge cron fields in UTC, e.g. "0 22 * * ? *". Stops every running sandbox. */
   autoShutdownCronUtc?: string;
-  /** Account-wide AWS Budgets alert at 80% and 100%; requires alertEmail. */
+  /** Account-wide AWS Budgets alert at 80% and 100%. Not created without alertEmail. */
   monthlyBudgetUsd?: number;
   workflows: WorkflowConfig[];
 }
@@ -50,17 +50,11 @@ export const sandboxConfig: SandboxConfig = {
   awsRegion: 'eu-north-1',
   bedrockRegion: 'eu-north-1',
 
-  // EU cross-region inference: requests stay in EU regions. An inference profile needs both
-  // its own ARN and the underlying foundation model in every region it can route to.
+  // Every Bedrock model, with any routing. "eu." profiles keep requests in EU regions; "global." ones
+  // may not. Invoking a profile needs access to both the profile and its foundation model.
   bedrockModelArns: [
-    'arn:aws:bedrock:eu-north-1:*:inference-profile/eu.anthropic.claude-opus-5-5',
-    'arn:aws:bedrock:eu-north-1:*:inference-profile/eu.anthropic.claude-sonnet-5-5',
-    'arn:aws:bedrock:eu-north-1:*:inference-profile/eu.anthropic.claude-haiku-5-5',
-    'arn:aws:bedrock:eu-north-1:*:inference-profile/eu.amazon.nova-2-lite-v1:0',
-    'arn:aws:bedrock:eu-*::foundation-model/anthropic.claude-opus-5-5',
-    'arn:aws:bedrock:eu-*::foundation-model/anthropic.claude-sonnet-5-5',
-    'arn:aws:bedrock:eu-*::foundation-model/anthropic.claude-haiku-5-5',
-    'arn:aws:bedrock:eu-*::foundation-model/amazon.nova-2-lite-v1:0',
+    'arn:aws:bedrock:eu-north-1:*:inference-profile/*',
+    'arn:aws:bedrock:*::foundation-model/*',
   ],
   defaultModel: 'amazon-bedrock/eu.anthropic.claude-opus-5-5',
 
@@ -77,7 +71,7 @@ export const sandboxConfig: SandboxConfig = {
   longRunningAlertHours: 6,
   longRunningCheckMinutes: 30,
   autoShutdownCronUtc: '0 22 * * ? *', // Midnight in Helsinki (01:00 in summer)
-  // monthlyBudgetUsd: 50,
+  monthlyBudgetUsd: 50, // Covers the whole AWS account. Warns by email, does not stop anything.
 
   workflows: [
     {

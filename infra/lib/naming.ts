@@ -41,7 +41,6 @@ export function validateConfig(config: SandboxConfig): void {
     }
   }
   if (config.bedrockModelArns.length === 0) errors.push('bedrockModelArns must not be empty');
-  if (config.monthlyBudgetUsd && !config.alertEmail) errors.push('monthlyBudgetUsd requires alertEmail');
   if (config.longRunningAlertHours * 60 <= (config.longRunningCheckMinutes ?? 30)) {
     errors.push('longRunningAlertHours must be longer than longRunningCheckMinutes');
   }
