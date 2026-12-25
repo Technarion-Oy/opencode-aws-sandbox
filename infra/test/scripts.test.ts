@@ -168,6 +168,19 @@ describe('local scripts', () => {
     expect(calls).toContain('--log-stream-name wails3/sandbox/new1');
   });
 
+  it('finds a login prompt that arrives after an empty log page', async () => {
+    // The empty page's token skips the prompt, as CloudWatch does with lines delivered late.
+    aws([], `*"--next-token skips"*) echo '{"events":[],"nextForwardToken":"skips"}' ;;
+  "logs get-log-events"*) if [ ! -e "$T/polled" ]; then : > "$T/polled"; echo '{"events":[],"nextForwardToken":"skips"}'
+    else case "$*" in
+      *--next-token*) echo '{"events":[{"message":"https://vscode.dev/tunnel/dev/workspace"}],"nextForwardToken":"b"}' ;;
+      *) echo '{"events":[{"message":"log into https://github.com/login/device and use code ABCD-1234"}],"nextForwardToken":"a"}' ;;
+    esac; fi ;;`);
+    const result = await run('start-sandbox.sh');
+    expect(result.output).toContain('2. Enter ABCD-1234');
+    expect(result.status).toBe(0);
+  });
+
   it('does not start a duplicate unless forced', async () => {
     aws(['old1']);
     const refused = await run('start-sandbox.sh');

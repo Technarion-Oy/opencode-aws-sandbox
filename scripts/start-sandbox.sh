@@ -96,7 +96,8 @@ while :; do
   # The log stream appears a few seconds after the container starts.
   if page="$(aws logs get-log-events --log-group-name "$log_group" --log-stream-name "$workflow/sandbox/$task_id" \
     --start-from-head ${token:+--next-token "$token"} --output json 2>/dev/null)"; then
-    token="$(jq -r .nextForwardToken <<<"$page")"
+    # An empty page's token can point past lines that are still being delivered, so keep the old one.
+    token="$(jq -r --arg old "$token" 'if .events == [] then $old else .nextForwardToken end' <<<"$page")"
     while IFS= read -r line; do
       [ -n "$line" ] || continue
       echo "  $line"
