@@ -89,6 +89,7 @@ COPY --chmod=0755 images/base/entrypoint.sh /usr/local/bin/sandbox-entrypoint
 COPY --chmod=0755 images/base/scripts/cb-docker-build.sh /usr/local/bin/cb-docker-build
 COPY --chmod=0755 images/base/scripts/idle-watchdog.sh /usr/local/bin/idle-watchdog
 COPY --chmod=0755 images/base/scripts/keepalive.sh /usr/local/bin/keepalive
+COPY --chmod=0755 images/base/scripts/refresh-github-token.sh /usr/local/bin/refresh-github-token
 
 RUN echo '. /opt/opencode/agent-aliases.sh' >> /etc/bash.bashrc
 

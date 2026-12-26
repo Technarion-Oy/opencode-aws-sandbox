@@ -8,9 +8,18 @@ setup_github() {
   if [[ -z "${GH_TOKEN:-}" || "$GH_TOKEN" == "PLACEHOLDER_REPLACE_ME" ]]; then
     unset GH_TOKEN # gh would otherwise keep trying the placeholder.
     log "WARNING: no GitHub token. Store a fine-grained GitHub PAT in the AWS Secrets Manager secret"
-    log "WARNING: '<projectName>/github-token', then start a new sandbox."
+    log "WARNING: '<projectName>/github-token', then run 'refresh-github-token'."
     return
   fi
+  # Store the token in gh's own config instead of the environment, so refresh-github-token can
+  # replace it for shells that are already running.
+  local token="$GH_TOKEN"
+  unset GH_TOKEN
+  if ! gh auth login --hostname github.com --insecure-storage --with-token <<<"$token"; then
+    log "WARNING: 'gh auth login' failed, so GH_TOKEN stays set and 'refresh-github-token' cannot replace it."
+    export GH_TOKEN="$token"
+  fi
+  unset token
   gh auth setup-git --hostname github.com || log "WARNING: 'gh auth setup-git' failed."
 
   local name="${GIT_USER_NAME:-}" email="${GIT_USER_EMAIL:-}" user

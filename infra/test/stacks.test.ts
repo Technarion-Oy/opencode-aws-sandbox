@@ -153,6 +153,7 @@ describe('SandboxStack', () => {
         'logs:GetLogEvents',
         's3:GetObject',
         's3:PutObject',
+        'secretsmanager:GetSecretValue',
         'ssmmessages:CreateControlChannel',
         'ssmmessages:CreateDataChannel',
         'ssmmessages:OpenControlChannel',
@@ -164,6 +165,9 @@ describe('SandboxStack', () => {
     const unscoped = taskRole.filter((s) => s.Resource === '*').flatMap((s) => asArray(s.Action));
     expect(unscoped.every((action) => /^(bedrock:List|ssmmessages:)/.test(action))).toBe(true);
     expect(JSON.stringify(taskRole)).not.toMatch(/image-baker|ImageBaker/);
+    const secret = taskRole.find((s) => asArray(s.Action).includes('secretsmanager:GetSecretValue'));
+    expect(JSON.stringify(secret?.Resource)).toContain('SandboxGitHubToken');
+    expect(JSON.stringify(secret?.Resource)).not.toContain('GitHubCredentials');
   });
 
   it('defines a stateless task per workflow that pulls with the GitHub credential', () => {
@@ -193,6 +197,8 @@ describe('SandboxStack', () => {
       const { RepositoryCredentials, ...container } = task.Properties.ContainerDefinitions[0];
       expect(JSON.stringify(RepositoryCredentials)).toContain('GitHubCredentials');
       expect(JSON.stringify(container.Secrets)).toContain('SandboxGitHubToken');
+      const env = container.Environment.find((e: { Name: string }) => e.Name === 'GITHUB_TOKEN_SECRET_ID');
+      expect(JSON.stringify(env?.Value)).toContain('SandboxGitHubToken');
       expect(JSON.stringify(container)).not.toContain('GitHubCredentials');
     }
   });

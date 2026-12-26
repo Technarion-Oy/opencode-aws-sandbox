@@ -107,6 +107,12 @@ export class SandboxStack extends Stack {
         resources: [dockerWorkflowProject.projectArn],
       }),
       new iam.PolicyStatement({
+        sid: 'GitHubTokenRefresh',
+        // Lets refresh-github-token pick up a replaced token without starting a new sandbox.
+        actions: ['secretsmanager:GetSecretValue'],
+        resources: [foundation.sandboxTokenSecret.secretArn],
+      }),
+      new iam.PolicyStatement({
         sid: 'DockerBuildLogs',
         actions: ['logs:GetLogEvents', 'logs:FilterLogEvents'],
         // The log group ARN already ends in ":*", which covers its streams.
