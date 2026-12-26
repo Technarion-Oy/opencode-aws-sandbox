@@ -259,7 +259,11 @@ describe('entrypoint', () => {
   const entrypoint = async (env: Record<string, string>, code: string, watchdog = 'exec /bin/sleep 5') => {
     box.stub('code', code);
     box.stub('idle-watchdog', watchdog);
-    box.stub('gh', 'echo "$*" >> "$T/gh"; [ "$1" != api ] || echo \'{"id":7,"login":"octo","name":null}\'');
+    box.stub(
+      'gh',
+      'echo "$* env=${GH_TOKEN:-none}" >> "$T/gh"; [ "$2" != login ] || cat >> "$T/gh-stdin"\n' +
+        '[ "$1" != api ] || echo \'{"id":7,"login":"octo","name":null}\'',
+    );
     mkdirSync(box.path('.config/opencode'), { recursive: true });
     box.write('.config/opencode/opencode.json', '{}');
     return box.run('bash', [`${root}/images/base/entrypoint.sh`], env);
@@ -273,8 +277,12 @@ describe('entrypoint', () => {
   });
 
   it('configures git from the GitHub account', async () => {
-    await entrypoint({ GH_TOKEN: 'real' }, 'true');
+    const result = await entrypoint({ GH_TOKEN: 'real' }, 'echo "$* token=${GH_TOKEN:-none}"');
+    expect(box.read('gh')).toContain('auth login --hostname github.com --insecure-storage --with-token env=none');
+    expect(box.read('gh-stdin')).toBe('real\n');
     expect(box.read('gh')).toContain('auth setup-git');
+    // The token lives in gh's config, so refresh-github-token can replace it for running shells.
+    expect(result.output).toContain('--reconnection-grace-time 600 token=none');
     expect(box.read('.gitconfig')).toMatch(/name = octo\n\s*email = 7\+octo@users\.noreply\.github\.com/);
   });
 
@@ -294,6 +302,36 @@ describe('entrypoint', () => {
     expect(idle.status).toBe(0);
     expect(idle.output).toContain('Sandbox stopped');
     expect((await entrypoint({}, '[ "$2" = user ] || exit 3')).status).toBe(3);
+  });
+});
+
+describe('refresh-github-token', () => {
+  const refresh = (secret: string) => {
+    stubAws(`"secretsmanager get-secret-value --secret-id arn:secret --query SecretString --output text") echo '${secret}' ;;`);
+    box.stub(
+      'gh',
+      'echo "$* env=${GH_TOKEN:-none}" >> "$T/gh"; [ "$2" != login ] || cat >> "$T/gh-stdin"; [ "$1" != api ] || echo octo',
+    );
+    return box.run('bash', [`${root}/images/base/scripts/refresh-github-token.sh`], {
+      GITHUB_TOKEN_SECRET_ID: 'arn:secret',
+      GH_TOKEN: 'old',
+    });
+  };
+
+  it('logs gh in with the token from the secret, replacing the old one', async () => {
+    const result = await refresh('new');
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('GitHub token refreshed for octo.');
+    expect(result.output).not.toContain('new');
+    expect(box.read('gh')).toContain('auth login --hostname github.com --insecure-storage --with-token env=none');
+    expect(box.read('gh-stdin')).toBe('new\n');
+    expect(box.read('gh')).toContain('auth setup-git');
+  });
+
+  it('refuses the placeholder', async () => {
+    const result = await refresh('PLACEHOLDER_REPLACE_ME');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('holds no token yet');
   });
 });
 

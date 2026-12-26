@@ -127,11 +127,11 @@ After that, pushes to `main` deploy and bake whatever changed. Deploying from yo
    unset TOKEN
    ```
 
-3. Start a sandbox, and check with `gh auth status` and `gh repo view <owner>/<repo>`.
+3. Start a sandbox, or run `refresh-github-token` in a running one. Check with `gh auth status` and `gh repo view <owner>/<repo>`.
 
 If an organization is missing from the owner list, it does not allow fine-grained tokens, or you are not a member. Some organizations must also approve the token before it works. Fine-grained tokens do not cover repositories where you are only an outside collaborator.
 
-A sandbox reads the token once, when it starts, so running ones keep the old token and new ones get the new one. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
+A sandbox reads the token when it starts. Running ones keep the old token until someone runs `refresh-github-token` in them, which reads the secret again; agents are told to do that when GitHub refuses access. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
 
 **Update tools.** OpenCode, Claude Code, Antigravity, Go, Node.js, pnpm and Wails versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
 

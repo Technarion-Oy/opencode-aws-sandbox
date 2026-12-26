@@ -205,7 +205,7 @@ Because there is no EFS, every container starts cleanly from the image:
 1. **GitHub Auth Bootstrap**:
    - Checks `GH_TOKEN` (injected from AWS Secrets Manager by ECS).
    - If `GH_TOKEN` is unset or equals the CDK placeholder (`PLACEHOLDER_REPLACE_ME`), logs a clear warning instructing the user to update the AWS Secrets Manager secret without crashing the container.
-   - If a valid `GH_TOKEN` is present, runs `gh auth setup-git` so `git clone`, `git push`, and `gh` commands authenticate non-interactively.
+   - If a valid `GH_TOKEN` is present, stores it with `gh auth login --with-token`, removes it from the environment so `refresh-github-token` can later replace it from Secrets Manager, and runs `gh auth setup-git` so `git clone`, `git push`, and `gh` commands authenticate non-interactively.
    - Configures `git config --global user.name` and `user.email` if optional env vars (`GIT_USER_NAME`, `GIT_USER_EMAIL`) are set (or derives defaults from `gh api user`).
 2. **OpenCode Context Wiring**:
    - Ensures `/home/dev/.config/opencode/AGENTS.md` and `/home/dev/.config/opencode/opencode.json` point directly to the baked Markdown context directories under `/opt/opencode/context/`.

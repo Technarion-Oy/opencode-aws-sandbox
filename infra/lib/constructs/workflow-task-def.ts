@@ -57,6 +57,7 @@ export class WorkflowTaskDef extends Construct {
         OPENCODE_DEFAULT_MODEL: config.defaultModel,
         WORKFLOW_NAME: workflow.name,
         TUNNEL_NAME: defaultTunnelName(config.projectName, workflow.name),
+        GITHUB_TOKEN_SECRET_ID: props.sandboxTokenSecret.secretArn,
         DOCKER_BUILD_S3_BUCKET: props.stagingBucketName,
         DOCKER_BUILD_CODEBUILD_PROJECT: props.dockerWorkflowProjectName,
         IDLE_TIMEOUT_MINUTES: String(config.idleTimeoutMinutes),
