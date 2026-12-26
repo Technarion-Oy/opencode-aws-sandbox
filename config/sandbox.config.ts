@@ -88,5 +88,12 @@ export const sandboxConfig: SandboxConfig = {
       memoryLimitMiB: 8192,
       ephemeralStorageGiB: 50,
     },
+    {
+      name: 'python',
+      dockerfilePath: 'images/workflows/python/Dockerfile',
+      cpu: 2048,
+      memoryLimitMiB: 8192,
+      ephemeralStorageGiB: 40,
+    },
   ],
 };
