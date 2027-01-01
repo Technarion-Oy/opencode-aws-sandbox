@@ -103,6 +103,7 @@ describe('CodeBuildStack', () => {
       ['build_base', undefined],
       ['build_workflow_wails3', ['build_base']],
       ['build_workflow_python', ['build_base']],
+      ['build_workflow_go', ['build_base']],
     ]);
     expect(graph[1].env.variables).toEqual({
       DOCKERFILE_PATH: 'images/workflows/wails3/Dockerfile',
@@ -172,7 +173,7 @@ describe('SandboxStack', () => {
   });
 
   it('defines a stateless task per workflow that pulls with the GitHub credential', () => {
-    sandbox.resourceCountIs('AWS::ECS::TaskDefinition', 3);
+    sandbox.resourceCountIs('AWS::ECS::TaskDefinition', 4);
     sandbox.allResourcesProperties('AWS::ECS::TaskDefinition', { Volumes: Match.absent() });
     sandbox.hasResourceProperties('AWS::ECS::TaskDefinition', {
       Family: 'opencode-sandbox-wails3',
