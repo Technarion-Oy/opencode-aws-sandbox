@@ -95,5 +95,12 @@ export const sandboxConfig: SandboxConfig = {
       memoryLimitMiB: 8192,
       ephemeralStorageGiB: 40,
     },
+    {
+      name: 'go',
+      dockerfilePath: 'images/workflows/go/Dockerfile',
+      cpu: 4096,
+      memoryLimitMiB: 8192,
+      ephemeralStorageGiB: 40,
+    },
   ],
 };

@@ -14,7 +14,7 @@ You need the AWS CLI, `jq` (not on Windows), AWS credentials, and VS Code with t
 ./scripts/start-sandbox.sh --workflow wails3 --name dev-wails3
 ```
 
-Workflows: `base`, `wails3` (Go, Wails v3, Node.js) and `python` (Python 3.15, uv); `--list-workflows` shows them.
+Workflows: `base`, `wails3` (Go, Wails v3, Node.js), `python` (Python 3.15, uv) and `go` (Go 1.27, golangci-lint, ANTLR 4); `--list-workflows` shows them.
 
 Open the printed URL, enter the code, then connect in VS Code: **Remote Explorer > Tunnels > dev-wails3**, and open `/workspace`. In its terminal:
 
@@ -135,7 +135,7 @@ If an organization is missing from the owner list, it does not allow fine-graine
 
 A sandbox reads the token when it starts. Running ones keep the old token until someone runs `refresh-github-token` in them, which reads the secret again; agents are told to do that when GitHub refuses access. The secret is shared by everyone using this AWS setup. When you no longer need a token, delete it in GitHub: replacing it in AWS does not revoke it. Leave `opencode-sandbox/github-credentials` alone, as it is only for container images.
 
-**Update tools.** OpenCode, Claude Code, Antigravity, Go, Node.js, pnpm, Wails, uv and Python versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
+**Update tools.** OpenCode, Claude Code, Antigravity, Go, Go tools, ANTLR, Node.js, pnpm, Wails, uv and Python versions are pinned in the Dockerfiles. Everything else is updated by running **Bake images** with `no_cache`.
 
 ## Development
 
